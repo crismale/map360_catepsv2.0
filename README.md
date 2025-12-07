@@ -1,12 +1,13 @@
 --------------------------------------------------------
-Autor: Cristian Rodriguez
+Autor: Chaimae Baachocuh
 -------------------------------------------------------
-Fecha: 21/09/2025
+Fecha: 07/12/2025
 -------------------------------------------------------
-Tema: Mapa 360 Navegacion CATEPS
+Tema: Mapa 360 Navegacion CATEPS v2.0 paneles interacitvos
 -------------------------------------------------------
 -------------------------------------------------------
 
+Paneles interactivos
 Uso de libreria Marzipano  
 Uso Base de datos  
 Uso de Almacenamiento de imagenes  
