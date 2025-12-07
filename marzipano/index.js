@@ -13,7 +13,7 @@ const sceneListElement = document.getElementById("sceneList");
 const sidebar = document.getElementById('sidebar');
 const viewerDiv = document.getElementById('viewer');
 const toggleBtn = document.getElementById('toggle-sidebar');
-const API_BASE = "https://map360-backend.onrender.com";
+const API_BASE = "http://127.0.0.1:5000";
 // Obtener el parámetro 'id' de la URL
 const urlParams = new URLSearchParams(window.location.search);
 const sceneIdFromUrl = urlParams.get('id'); // esto devuelve "10" si la URL es ?id=10
