@@ -14,6 +14,7 @@ const sidebar = document.getElementById('sidebar');
 const viewerDiv = document.getElementById('viewer');
 const toggleBtn = document.getElementById('toggle-sidebar');
 const API_BASE = "http://127.0.0.1:5000";
+const API_WEATHER_BASE = "http://api.openweathermap.org/data/2.5/weather";
 // Obtener el parámetro 'id' de la URL
 const urlParams = new URLSearchParams(window.location.search);
 const sceneIdFromUrl = urlParams.get('id'); // esto devuelve "10" si la URL es ?id=10
@@ -32,10 +33,11 @@ const autorotate = Marzipano.autorotate({
 });
 
 // Habilitar o no según configuración (puedes dejarlo fijo en true)
-const autorotateEnabled = true;
+const autorotateEnabled = false;
 
 // Si quieres un botón de toggle, asegúrate de tener uno en el HTML con id="autorotateToggle"
 // <button id="autorotateToggle">⟳ Autorotate</button>
+
 const autorotateToggleElement = document.getElementById('autorotateToggle');
 
 if (autorotateEnabled) {
@@ -240,14 +242,157 @@ async function loadScene(scene, retryCount = 0) {
         createdScene.hotspotContainer().createHotspot(wrapper, { yaw: h.yaw, pitch: h.pitch });
       });
 
-      cachedScenes.set(scene.id_scene, { scene: createdScene, view, hotspots: scene.hotspots, hotspotMap });
-    }
+      //Interacciones
+      const interactionsMap = {}; // <-- mapa id_interactions → elemento DOM
 
-    // Cambiar escena
-    // const cached = cachedScenes.get(scene.id_scene);
-    // currentScene = cached.scene;
-    // currentView = cached.view;
-    // currentScene.switchTo();
+      (scene.interactions || []).forEach(r => {
+        const wrapper = document.createElement("div");
+        wrapper.classList.add("hotspot-wrapper");
+
+        const titleBox = document.createElement("div");
+        titleBox.className = "hotspot-info-title";
+        titleBox.textContent = r.title;
+        titleBox.style.display = "none";
+        wrapper.appendChild(titleBox);
+
+        // Interacción 1 información  
+        if (r.type === 1) {
+          
+          const descBox = document.createElement("div");
+          descBox.classList.add("textInfo");
+          
+        // hotspot
+          const hotspot = document.createElement("div");
+          hotspot.classList.add("hotspot");
+          hotspot.innerHTML = `<div class="out"></div><div class="in"></div>`;
+          descBox.appendChild(hotspot);
+
+          // tooltip
+          const tooltip = document.createElement("div");
+          tooltip.classList.add("tooltip-content");
+          tooltip.innerHTML = `<div class="hotspot-info-header"><span>ℹ️ ${r.title}</span></div><p>${r.description}</p>`;
+          descBox.appendChild(tooltip);
+
+          wrapper.appendChild(descBox);
+        }
+        
+        // Interacción 2 pantalla
+        if (r.type === 2) {
+
+          const descBox = document.createElement("div");
+          descBox.classList.add("iframespot-content");
+
+          // Mensaje inicial
+          const message = document.createElement("div");
+          message.classList.add("message");
+          message.textContent = "Presione para ver el contenido!";
+          descBox.appendChild(message);
+          
+          // Crear iframe pero no agregarlo todavía
+          const iframe = document.createElement("iframe");
+          iframe.src = r.link;
+          iframe.width = "1180";
+          iframe.height = "400";
+          iframe.style.border = "0";
+          iframe.style.width = "100%";
+          iframe.style.height = "100%";
+
+          // Inicialmente oculto
+          iframe.style.display = "none";
+          descBox.appendChild(iframe);
+
+          wrapper.appendChild(descBox);
+
+          let expanded = false;
+
+          wrapper.addEventListener("click", () => {
+            expanded = !expanded;
+            if (expanded) {
+              message.style.display = "none"; // Oculta el mensaje
+              iframe.style.display = "block";  // Muestra el iframe
+              titleBox.style.display = "none";
+            } else {
+              message.style.display = "block"; // Vuelve a mostrar el mensaje
+              iframe.style.display = "none";    // Oculta el iframe
+              titleBox.style.display = "block";
+            }
+          });
+        }
+
+        // Interacción 3 flotante
+        if (r.type === 3) {
+
+          const API_KEY_WEATHER='6d416edfec1ce5ad425a02f84f2e5086';
+
+          async function fetchWeather() {
+            const response = await fetch(`${API_WEATHER_BASE}?q=Seville&appid=${API_KEY_WEATHER}&units=metric&lang=es`);
+            const weatherData = await response.json();
+            return weatherData;
+          }
+
+          fetchWeather().then(weather => {
+            // Puedes usar los datos del clima aquí
+            const weatherInfo = `Clima en ${weather.name}: ${weather.weather[0].description} <br> Temperatura: ${weather.main.temp}°C <br> Humedad: ${weather.main.humidity}%`;
+            const descBox = document.createElement("div");
+            descBox.classList.add("textInfo");
+            
+          // hotspot
+            const hotspot = document.createElement("div");
+            hotspot.classList.add("hotspot");
+            hotspot.innerHTML = `<div class="out"></div><div class="in"></div>`;
+            descBox.appendChild(hotspot);
+
+            // tooltip
+            const tooltip = document.createElement("div");
+            tooltip.classList.add("tooltip-content");
+            tooltip.innerHTML = `<div class="hotspot-info-header"><span>${r.title}</span></div><p>${weatherInfo}<p>`;
+            descBox.appendChild(tooltip);
+
+            wrapper.appendChild(descBox);
+          });
+        }
+
+        // Interacción 4 foto
+        if (r.type === 4) {
+          
+          const descBox = document.createElement("div");
+          descBox.classList.add("reveal");
+
+          const icon = document.createElement('img');
+          icon.src = r.icon_url && r.icon_url.trim() !== "" 
+            ? r.icon_url 
+            : "https://cdn-icons-png.flaticon.com/512/684/684908.png";
+          //icon.classList.add('hotspot-icon');
+          descBox.appendChild(icon);
+
+          // tooltip
+          const tooltip = document.createElement("div");
+          tooltip.classList.add("reveal-content");
+          tooltip.innerHTML = `<p>${r.title || ""}</p><img src="${r.link || ""}" alt="Imagen" style="width:100%;">`;
+          descBox.appendChild(tooltip);
+
+          wrapper.appendChild(descBox);
+        }
+
+        interactionsMap[r.id_interactions] = wrapper;
+        function buildPerspective(p,e) {
+          const radius = Number(r.radius);
+          const extraTransforms = `rotateX(${r.rotation}deg)`;
+          return { perspective: { radius, extraTransforms } };
+        }
+        const pos = { yaw: r.yaw, pitch: r.pitch };
+        const opts = buildPerspective(r.radius, r.rotation);
+        
+        // Llamada segura
+        if (opts) {
+          createdScene.hotspotContainer().createHotspot(wrapper, pos, opts);
+        } else {
+          createdScene.hotspotContainer().createHotspot(wrapper, pos);
+        }
+      });
+
+      cachedScenes.set(scene.id_scene, { scene: createdScene, view, hotspots: scene.hotspots, hotspotMap, interactions: scene.interactions, interactionsMap } ,);
+    }
 
     // Cambiar escena y actualizar el índice actual
     const cached = cachedScenes.get(scene.id_scene);
